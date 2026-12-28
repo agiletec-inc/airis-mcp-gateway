@@ -7,7 +7,8 @@ If set, all requests must include: Authorization: Bearer <key>
 
 import os
 import secrets
-from fastapi import Request, HTTPException
+from fastapi import Request
+from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
 
@@ -34,7 +35,10 @@ class OptionalBearerAuth(BaseHTTPMiddleware):
             if secrets.compare_digest(token, self.api_key):
                 return await call_next(request)
 
-        raise HTTPException(status_code=401, detail="unauthorized")
+        # Return the response directly: an HTTPException raised inside a
+        # BaseHTTPMiddleware is not handled by FastAPI's exception handlers and
+        # becomes a plain 500.
+        return JSONResponse({"detail": "unauthorized"}, status_code=401)
 
 
 def optional_bearer_auth(api_key: str | None = None):
